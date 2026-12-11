@@ -1,0 +1,7 @@
+# Finales de línea LF en el repositorio, sin importar si se edita desde Windows o WSL.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
