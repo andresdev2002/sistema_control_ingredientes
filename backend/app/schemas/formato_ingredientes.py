@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, computed_field
+from pydantic import BaseModel, ConfigDict, computed_field
 
 
 class FormatoCreate(BaseModel):
@@ -24,8 +24,7 @@ class FormatoResponse(BaseModel):
     fecha_firma_calidad: Optional[datetime]
     pdf_path: Optional[str]
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
     @computed_field
     @property

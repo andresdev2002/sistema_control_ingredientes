@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from app.models.enums import EstadoOrden, TurnoTipo
 
@@ -34,5 +34,4 @@ class OrdenProduccionResponse(BaseModel):
     fecha_apertura: datetime
     fecha_cierre: Optional[datetime]
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

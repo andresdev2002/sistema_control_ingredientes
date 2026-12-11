@@ -1,7 +1,7 @@
 """Schemas de MaterialMaestro para la API."""
 
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 
 class MaterialMaestroCreate(BaseModel):
@@ -22,5 +22,4 @@ class MaterialMaestroResponse(BaseModel):
     descripcion: str
     unidad_medida: str
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
