@@ -1,6 +1,7 @@
 """Modelo de la tabla `ordenes_produccion`. Agrupa varios registros_consumo bajo una misma preparación."""
 
 from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Enum
+from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.database import Base
@@ -21,3 +22,9 @@ class OrdenProduccion(Base):
     )
     fecha_apertura = Column(DateTime(timezone=False), nullable=False, server_default=func.now())
     fecha_cierre = Column(DateTime(timezone=False), nullable=True)  # se llena al generar el formato
+
+    usuario_apertura = relationship("Usuario", foreign_keys=[usuario_apertura_id], viewonly=True)
+
+    @property
+    def usuario_apertura_nombre(self):
+        return self.usuario_apertura.nombre if self.usuario_apertura else None

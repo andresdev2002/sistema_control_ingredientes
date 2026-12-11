@@ -30,6 +30,7 @@ class OrdenProduccionResponse(BaseModel):
     codigo_producto_terminado: Optional[str]
     estado: EstadoOrden
     usuario_apertura_id: int
+    usuario_apertura_nombre: Optional[str] = None
     turno_apertura: TurnoTipo
     fecha_apertura: datetime
     fecha_cierre: Optional[datetime]

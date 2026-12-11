@@ -33,6 +33,7 @@ class ConsumoResponse(BaseModel):
     cantidad_sobrante: Decimal
     saldo_nuevo_id: Optional[int]
     usuario_id: int
+    usuario_nombre: Optional[str] = None
     turno: TurnoTipo
     fecha_hora: datetime
 

@@ -27,6 +27,7 @@ class RecepcionResponse(BaseModel):
     cantidad_recibida: Decimal
     codigo_barras: str
     usuario_id: int
+    usuario_nombre: Optional[str] = None
     fecha_recepcion: datetime
 
     model_config = ConfigDict(from_attributes=True)

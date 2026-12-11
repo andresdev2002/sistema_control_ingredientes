@@ -6,7 +6,7 @@ import DataTable from '../components/DataTable'
 import Mensaje from '../components/Mensaje'
 import RecepcionForm from '../components/RecepcionForm'
 import { useAuth } from '../context/useAuth'
-import { formatearDecimal, formatearFecha, formatearFechaHora } from '../utils/formato'
+import { formatearDecimal, formatearFecha, formatearFechaHora, nombreUsuario } from '../utils/formato'
 import PageHeader from '../components/PageHeader'
 
 const COLUMNAS = [
@@ -16,7 +16,7 @@ const COLUMNAS = [
   { campo: 'lote_proveedor', titulo: 'Lote proveedor' },
   { campo: 'fecha_vencimiento', titulo: 'Vencimiento', render: (f) => formatearFecha(f.fecha_vencimiento) },
   { campo: 'cantidad_recibida', titulo: 'Cantidad (kg)', alinear: 'right', render: (f) => formatearDecimal(f.cantidad_recibida) },
-  { campo: 'usuario_id', titulo: 'Usuario (ID)' },
+  { campo: 'usuario_nombre', titulo: 'Usuario', render: (f) => nombreUsuario(f.usuario_nombre, f.usuario_id) },
   { campo: 'fecha_recepcion', titulo: 'Fecha recepción', render: (f) => formatearFechaHora(f.fecha_recepcion) },
 ]
 

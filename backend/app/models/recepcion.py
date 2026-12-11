@@ -1,6 +1,7 @@
 """Modelo de la tabla `recepciones`. Registro del ingreso de un bulto completo al almacén."""
 
 from sqlalchemy import Column, Integer, String, Numeric, Date, DateTime, ForeignKey
+from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.database import Base
@@ -18,3 +19,9 @@ class Recepcion(Base):
     codigo_barras = Column(String(50), nullable=False, unique=True)  # generado por el sistema al recibir
     usuario_id = Column(Integer, ForeignKey("usuarios.id"), nullable=False)
     fecha_recepcion = Column(DateTime(timezone=False), nullable=False, server_default=func.now())
+
+    usuario = relationship("Usuario", foreign_keys=[usuario_id], viewonly=True)
+
+    @property
+    def usuario_nombre(self):
+        return self.usuario.nombre if self.usuario else None

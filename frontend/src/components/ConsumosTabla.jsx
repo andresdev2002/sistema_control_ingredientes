@@ -1,5 +1,5 @@
 import DataTable from './DataTable'
-import { formatearDecimal, formatearFecha, formatearFechaHora } from '../utils/formato'
+import { formatearDecimal, formatearFecha, formatearFechaHora, nombreUsuario } from '../utils/formato'
 
 const COLUMNAS = [
   { campo: 'fecha_hora', titulo: 'Fecha', render: (f) => formatearFechaHora(f.fecha_hora) },
@@ -12,7 +12,7 @@ const COLUMNAS = [
   { campo: 'peso_redondeado', titulo: 'Peso redondeado (kg)', alinear: 'right', render: (f) => formatearDecimal(f.peso_redondeado) },
   { campo: 'cantidad_sobrante', titulo: 'Sobrante (kg)', alinear: 'right', render: (f) => formatearDecimal(f.cantidad_sobrante) },
   { campo: 'turno', titulo: 'Turno' },
-  { campo: 'usuario_id', titulo: 'Usuario (ID)' },
+  { campo: 'usuario_nombre', titulo: 'Usuario', render: (f) => nombreUsuario(f.usuario_nombre, f.usuario_id) },
 ]
 
 export default function ConsumosTabla({ columnasExtra = [], ...props }) {

@@ -10,7 +10,7 @@ import EstadoChip from '../components/EstadoChip'
 import Mensaje from '../components/Mensaje'
 import OrdenCrearForm from '../components/OrdenCrearForm'
 import { useAuth } from '../context/useAuth'
-import { formatearFechaHora } from '../utils/formato'
+import { formatearFechaHora, nombreUsuario } from '../utils/formato'
 import PageHeader from '../components/PageHeader'
 
 export default function Ordenes() {
@@ -42,7 +42,7 @@ export default function Ordenes() {
     { campo: 'codigo_producto_terminado', titulo: 'Producto terminado', render: (f) => f.codigo_producto_terminado || '—' },
     { campo: 'estado', titulo: 'Estado', render: (f) => <EstadoChip estado={f.estado} /> },
     { campo: 'turno_apertura', titulo: 'Turno apertura' },
-    { campo: 'usuario_apertura_id', titulo: 'Abrió (ID)' },
+    { campo: 'usuario_apertura_nombre', titulo: 'Abrió', render: (f) => nombreUsuario(f.usuario_apertura_nombre, f.usuario_apertura_id) },
     { campo: 'fecha_apertura', titulo: 'Apertura', render: (f) => formatearFechaHora(f.fecha_apertura) },
     { campo: 'fecha_cierre', titulo: 'Cierre', render: (f) => formatearFechaHora(f.fecha_cierre) },
     {

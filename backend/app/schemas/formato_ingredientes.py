@@ -15,12 +15,15 @@ class FormatoResponse(BaseModel):
     id: int
     orden_produccion_id: int
     generado_por: int
+    generado_por_nombre: Optional[str] = None
     fecha_generacion: datetime
     firmado_lider: bool
     lider_id: Optional[int]
+    lider_nombre: Optional[str] = None
     fecha_firma_lider: Optional[datetime]
     firmado_calidad: bool
     calidad_id: Optional[int]
+    calidad_nombre: Optional[str] = None
     fecha_firma_calidad: Optional[datetime]
     pdf_path: Optional[str]
 

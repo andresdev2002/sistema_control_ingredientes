@@ -3,6 +3,7 @@ lote_proveedor/fecha_vencimiento son una FOTO del momento (no FK), para no depen
 saldo o el maestro sigan igual después -- esto es lo que se audita y se firma."""
 
 from sqlalchemy import Column, Integer, String, Numeric, Date, DateTime, ForeignKey, Enum, Index
+from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
 
 from app.database import Base
@@ -41,3 +42,9 @@ class RegistroConsumo(Base):
         nullable=False,
     )
     fecha_hora = Column(DateTime(timezone=False), nullable=False, server_default=func.now())
+
+    usuario = relationship("Usuario", foreign_keys=[usuario_id], viewonly=True)
+
+    @property
+    def usuario_nombre(self):
+        return self.usuario.nombre if self.usuario else None
