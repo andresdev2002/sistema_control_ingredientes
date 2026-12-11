@@ -27,6 +27,10 @@ Desde `backend/`:
 ./venv_wsl/bin/uvicorn app.main:app
 ```
 
+Base de datos nueva (la primera migración asume que las tablas ya existían): `python -m scripts.init_db` y luego `alembic stamp head`. Datos ficticios de demostración: `python -m scripts.seed_demo` (usuarios 1001 LIDER, 2001/2002 OPERARIO, 3001 CALIDAD; contraseña `demo1234` o `DEMO_PASSWORD`). Instrucciones completas en `README.md`.
+
+CI: `.github/workflows/ci.yml` corre pytest contra PostgreSQL 16 (servicio de GitHub Actions) y `npm run lint` + `npm run build` del frontend en cada push a main y en cada pull request.
+
 ## Decisiones confirmadas
 
 - **Redondeo de peso en consumos** (CONFIRMADO con Symrise): `peso_redondeado = round(peso_capturado / 0.02) * 0.02`, paso `0.02`, modo `ROUND_HALF_UP`. La báscula solo imprime centésimas pares, así que el paso 0.02 coincide con lo que produce el equipo.
@@ -45,8 +49,11 @@ Desde `backend/`:
 - **Reingreso de sobrante** (saldo hijo): `saldo.saldo_padre_id` y `registro_consumo.saldo_nuevo_id` existen en el modelo para este flujo, pero quedan `NULL` siempre — el Módulo de consumos solo decrementa el saldo existente, nunca crea un saldo nuevo a partir de lo que sobra. Implementar el reingreso real (reetiquetar el sobrante con su propio código de barras) queda fuera de alcance.
 - **Concurrencia real sin probar**: `with_for_update()` se usa en consumos (orden primero, saldo después, siempre en ese orden) para evitar saldos negativos bajo carrera, pero no hay ningún test con dos conexiones/transacciones reales ejecutando en paralelo — toda la suite usa una sola sesión por test. El comportamiento bajo contención real (bloqueo, orden de espera, posibles deadlocks) no está verificado empíricamente.
 - **Generación de PDF** del Registro de Trazabilidad de Ingredientes: fuera de alcance, ver nota de arriba. `pdf_path` queda `NULL`.
-- **CRLF/LF mezclados**: algunos archivos editados en esta sesión pueden tener finales de línea inconsistentes entre ediciones hechas desde Windows y desde WSL. No se normalizó; revisar con `git diff --check` o un `.gitattributes` si se vuelve un problema real.
-- **Warnings `PydanticDeprecatedSince20`**: todos los schemas usan `class Config: from_attributes = True` (sintaxis Pydantic v1), que Pydantic v2 acepta pero marca como deprecada a favor de `model_config = ConfigDict(from_attributes=True)`. No se migró para no tocar más archivos de los necesarios; es un cambio cosmético sin impacto funcional.
+- **Nombre invertido en `Usuario`**: `operarios_a_cargo` (con `remote_side=[id]`) en realidad devuelve el líder del usuario, y su backref `lider` devuelve los operarios a cargo. No se renombró para no tocar código que ya funciona; tenerlo en cuenta antes de usarlas.
+
+Cerrados:
+- ~~CRLF/LF mezclados~~: `.gitattributes` con `eol=lf` y archivos normalizados.
+- ~~Warnings `PydanticDeprecatedSince20`~~: los schemas usan `model_config = ConfigDict(from_attributes=True)`.
 
 ## Endpoints existentes
 
@@ -78,6 +85,8 @@ Todos bajo el prefijo `/api`. "Autenticado" = cualquier usuario activo con token
 | GET | `/formatos/{formato_id}` | Autenticado |
 | POST | `/formatos/{formato_id}/firmar-lider` | LIDER |
 | POST | `/formatos/{formato_id}/firmar-calidad` | CALIDAD |
+
+Nombres de usuario en las respuestas (relaciones de solo lectura en los modelos): consumos y recepciones devuelven `usuario_nombre`; órdenes, `usuario_apertura_nombre`; formatos, `generado_por_nombre`, `lider_nombre` y `calidad_nombre` (null si falta la firma). Cubierto por `tests/test_nombres_usuario.py`.
 
 ## Frontend: reglas y decisiones
 
@@ -139,7 +148,7 @@ Estructura obligatoria en frontend/src:
 - Formularios: validación en cliente solo de lo básico (requeridos, números > 0, fecha válida) y SIEMPRE muestra el error del backend. Botón de envío deshabilitado mientras la petición está en curso. Tras éxito: limpia el formulario y muestra Snackbar.
 - Decimales como string; para mostrar usa utils/formato.js (2 decimales). Sin aritmética con floats para decidir nada de negocio. El input de peso normaliza coma a punto antes de enviar.
 - Fechas: dd/mm/aaaa hh:mm. fecha_vencimiento (YYYY-MM-DD): formatéala partiendo el string, sin new Date() (evita desfase de zona horaria).
-- lider_id y calidad_id se muestran como ID (los no-LIDER no pueden pedir GET /usuarios). Anota en CLAUDE.md como pendiente: mostrar nombres.
+- lider_id y calidad_id se muestran como ID (los no-LIDER no pueden pedir GET /usuarios). Anota en CLAUDE.md como pendiente: mostrar nombres. (Resuelto después: ver "Pendientes del frontend".)
 - Textos de UI en español; componentes pequeños; sin duplicar lógica de fetch en las páginas; sin comentarios de relleno.
 - Accesibilidad mínima: labels en todos los campos, foco inicial en el campo principal (en consumos: código de barras), Enter envía el formulario.
 
@@ -223,7 +232,7 @@ La UI oculta menú y botones; el backend es quien decide. Ruta desconocida → "
 
 ### Pendientes del frontend
 
-- Mostrar nombres en vez de ids de líder (`lider_id`) y calidad (`calidad_id`), y también de `usuario_id`, `usuario_apertura_id` y `generado_por`. Hoy se muestran como ID porque los usuarios no-LIDER no pueden pedir `GET /usuarios`.
+- ~~Mostrar nombres en vez de ids~~: resuelto. El backend devuelve los campos `*_nombre` y la UI los muestra (`nombreUsuario` en `utils/formato.js` cae a `ID n` si faltara el nombre). En Usuarios, el líder se resuelve con la misma lista de `GET /usuarios`.
 - Sin pruebas automatizadas del frontend: solo build, lint y el checklist manual de abajo.
 - Sin paginación: el Inicio y Saldos cargan listas completas (`/saldos`, `/recepciones`, `/consumos`, `/formatos`, `/ordenes-produccion`) y calculan en el navegador. Con volumen real habría que pedir un resumen al backend (endpoint de indicadores) o paginar.
 - Confirmar con Symrise los umbrales `SALDO_BAJO_PORCENTAJE` y `DIAS_POR_VENCER` y sus criterios de borde (ver "Supuestos pendientes").
