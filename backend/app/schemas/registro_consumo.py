@@ -4,7 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from app.models.enums import TurnoTipo
 
@@ -33,8 +33,8 @@ class ConsumoResponse(BaseModel):
     cantidad_sobrante: Decimal
     saldo_nuevo_id: Optional[int]
     usuario_id: int
+    usuario_nombre: Optional[str] = None
     turno: TurnoTipo
     fecha_hora: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

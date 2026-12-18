@@ -3,7 +3,7 @@ describe la tabla, estos schemas describen qué entra/sale por los endpoints."""
 
 from datetime import datetime
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from app.models.usuario import RolUsuario
 
@@ -39,5 +39,4 @@ class UsuarioResponse(BaseModel):
     activo: bool
     fecha_creacion: datetime
 
-    class Config:
-        from_attributes = True  # permite construir esto directo desde un objeto Usuario de SQLAlchemy
+    model_config = ConfigDict(from_attributes=True)

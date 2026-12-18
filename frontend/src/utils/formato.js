@@ -42,3 +42,8 @@ export function fechaLocalHoy() {
   const dia = String(ahora.getDate()).padStart(2, '0')
   return `${ahora.getFullYear()}-${mes}-${dia}`
 }
+
+export function nombreUsuario(nombre, id) {
+  if (nombre) return nombre
+  return id === null || id === undefined ? '—' : `ID ${id}`
+}

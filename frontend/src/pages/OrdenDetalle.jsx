@@ -11,7 +11,7 @@ import EstadoChip from '../components/EstadoChip'
 import LoadingBlock from '../components/LoadingBlock'
 import Mensaje from '../components/Mensaje'
 import { useAuth } from '../context/useAuth'
-import { formatearFechaHora } from '../utils/formato'
+import { formatearFechaHora, nombreUsuario } from '../utils/formato'
 import Dato from '../components/Dato'
 import PageHeader from '../components/PageHeader'
 
@@ -68,7 +68,7 @@ export default function OrdenDetalle() {
               </Dato>
               <Dato titulo="Producto terminado">{orden.datos.codigo_producto_terminado || '—'}</Dato>
               <Dato titulo="Turno apertura">{orden.datos.turno_apertura}</Dato>
-              <Dato titulo="Abrió (ID)">{orden.datos.usuario_apertura_id}</Dato>
+              <Dato titulo="Abrió">{nombreUsuario(orden.datos.usuario_apertura_nombre, orden.datos.usuario_apertura_id)}</Dato>
               <Dato titulo="Apertura">{formatearFechaHora(orden.datos.fecha_apertura)}</Dato>
               <Dato titulo="Cierre">{formatearFechaHora(orden.datos.fecha_cierre)}</Dato>
             </Box>

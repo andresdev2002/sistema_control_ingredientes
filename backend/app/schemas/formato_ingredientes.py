@@ -3,7 +3,7 @@
 from datetime import datetime
 from typing import Optional
 
-from pydantic import BaseModel, computed_field
+from pydantic import BaseModel, ConfigDict, computed_field
 
 
 class FormatoCreate(BaseModel):
@@ -15,17 +15,19 @@ class FormatoResponse(BaseModel):
     id: int
     orden_produccion_id: int
     generado_por: int
+    generado_por_nombre: Optional[str] = None
     fecha_generacion: datetime
     firmado_lider: bool
     lider_id: Optional[int]
+    lider_nombre: Optional[str] = None
     fecha_firma_lider: Optional[datetime]
     firmado_calidad: bool
     calidad_id: Optional[int]
+    calidad_nombre: Optional[str] = None
     fecha_firma_calidad: Optional[datetime]
     pdf_path: Optional[str]
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
     @computed_field
     @property

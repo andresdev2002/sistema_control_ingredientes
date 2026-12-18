@@ -9,7 +9,7 @@ import EstadoChip from '../components/EstadoChip'
 import LoadingBlock from '../components/LoadingBlock'
 import Mensaje from '../components/Mensaje'
 import { useAuth } from '../context/useAuth'
-import { formatearFechaHora } from '../utils/formato'
+import { formatearFechaHora, nombreUsuario } from '../utils/formato'
 import Dato from '../components/Dato'
 import PageHeader from '../components/PageHeader'
 
@@ -28,14 +28,14 @@ const FIRMAS = {
   },
 }
 
-function Firma({ titulo, firmado, usuarioId, fecha }) {
+function Firma({ titulo, firmado, nombre, usuarioId, fecha }) {
   return (
     <Paper variant="outlined" sx={{ p: 2, flex: 1, minWidth: 240 }}>
       <Typography variant="subtitle1" component="h2" gutterBottom>
         {titulo}
       </Typography>
       <Dato titulo="Estado">{firmado ? 'Firmado' : 'Sin firmar'}</Dato>
-      <Dato titulo="Usuario (ID)">{usuarioId ?? '—'}</Dato>
+      <Dato titulo="Usuario">{nombreUsuario(nombre, usuarioId)}</Dato>
       <Dato titulo="Fecha de firma">{formatearFechaHora(fecha)}</Dato>
     </Paper>
   )
@@ -108,13 +108,13 @@ export default function FormatoDetalle() {
                   Ver orden (ID {formato.orden_produccion_id})
                 </Button>
               </Dato>
-              <Dato titulo="Generado por (ID)">{formato.generado_por}</Dato>
+              <Dato titulo="Generado por">{nombreUsuario(formato.generado_por_nombre, formato.generado_por)}</Dato>
               <Dato titulo="Generación">{formatearFechaHora(formato.fecha_generacion)}</Dato>
             </Box>
           </Paper>
           <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mb: 2 }}>
-            <Firma titulo="Firma de líder" firmado={formato.firmado_lider} usuarioId={formato.lider_id} fecha={formato.fecha_firma_lider} />
-            <Firma titulo="Firma de calidad" firmado={formato.firmado_calidad} usuarioId={formato.calidad_id} fecha={formato.fecha_firma_calidad} />
+            <Firma titulo="Firma de líder" firmado={formato.firmado_lider} nombre={formato.lider_nombre} usuarioId={formato.lider_id} fecha={formato.fecha_firma_lider} />
+            <Firma titulo="Firma de calidad" firmado={formato.firmado_calidad} nombre={formato.calidad_nombre} usuarioId={formato.calidad_id} fecha={formato.fecha_firma_calidad} />
           </Box>
         </>
       )}

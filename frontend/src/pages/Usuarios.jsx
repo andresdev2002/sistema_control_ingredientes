@@ -8,7 +8,7 @@ import ErrorAlert from '../components/ErrorAlert'
 import Mensaje from '../components/Mensaje'
 import UsuarioCrearForm from '../components/UsuarioCrearForm'
 import { useAuth } from '../context/useAuth'
-import { formatearFechaHora } from '../utils/formato'
+import { formatearFechaHora, nombreUsuario } from '../utils/formato'
 import PageHeader from '../components/PageHeader'
 
 export default function Usuarios() {
@@ -20,6 +20,7 @@ export default function Usuarios() {
   const [mensaje, setMensaje] = useState('')
 
   const lideres = (datos || []).filter((u) => u.rol === 'LIDER' && u.activo)
+  const nombres = Object.fromEntries((datos || []).map((u) => [u.id, u.nombre]))
 
   async function confirmarCambio() {
     setCambiando(true)
@@ -41,7 +42,7 @@ export default function Usuarios() {
     { campo: 'nombre', titulo: 'Nombre' },
     { campo: 'documento', titulo: 'Documento' },
     { campo: 'rol', titulo: 'Rol' },
-    { campo: 'lider_id', titulo: 'Líder (ID)', render: (f) => f.lider_id ?? '—' },
+    { campo: 'lider_id', titulo: 'Líder', valorOrden: (f) => nombres[f.lider_id] ?? '', render: (f) => nombreUsuario(nombres[f.lider_id], f.lider_id) },
     {
       campo: 'activo',
       titulo: 'Estado',

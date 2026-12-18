@@ -4,7 +4,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from typing import Optional
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class RecepcionCreate(BaseModel):
@@ -27,7 +27,7 @@ class RecepcionResponse(BaseModel):
     cantidad_recibida: Decimal
     codigo_barras: str
     usuario_id: int
+    usuario_nombre: Optional[str] = None
     fecha_recepcion: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
