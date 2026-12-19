@@ -2,33 +2,67 @@
 
 [![CI](https://github.com/andresdev2002/sistema_control_ingredientes/actions/workflows/ci.yml/badge.svg)](https://github.com/andresdev2002/sistema_control_ingredientes/actions/workflows/ci.yml)
 
-A full-stack web app that replaces a **paper ingredient-weighing record** (form FO-PFTO 0057) on a food-manufacturing production line. Every bag of raw material that is received, weighed and consumed is tracked from the warehouse to the signed production record, with role-based access and an audit trail.
-
-I built it from a real problem I see every day working as a production operator: weights written by hand, lots copied from labels, stock balances kept on paper, and signatures collected at the end of the shift. This app captures each weighing at the moment it happens and keeps the stock balance of every bag up to date.
-
-**Stack:** Python · FastAPI · PostgreSQL · SQLAlchemy · Alembic · JWT · pytest · React 18 · Vite · Material UI · GitHub Actions
+> **En español:** Soy operario de producción en una planta de alimentos y construí esta aplicación web para reemplazar el formato en papel donde se registra el pesaje de ingredientes. Cada bulto de materia prima queda trazado desde que llega al almacén hasta que se consume en una orden, y el registro queda firmado por el líder y por calidad. Backend en FastAPI y PostgreSQL, frontend en React. El resto de este documento está en inglés.
 
 ---
 
-## What it does
+## Why I built this
 
-| Role | Can do |
+I work as a production operator at a food plant. Before a batch starts, someone has to weigh every ingredient that goes into it and write it down: the material, the lot printed on the bag, the weight on the scale, the shift. All of that goes on a paper form. At the end of the shift the line leader signs it, and later the quality team signs it too.
+
+I saw the same problems almost every day:
+
+- Weights and lot numbers are copied by hand, so one typo can break the traceability of a whole batch.
+- Nobody really knows how much is left in an open bag until someone weighs it again.
+- When quality asks "which supplier lot went into this order?", the answer is in a folder somewhere.
+- Signatures happen at the end, so mistakes are found late.
+
+So I decided to build the tool I wished we had. The idea is simple: **capture each weighing at the moment it happens, keep the balance of every bag up to date, and turn the paper form into a record that can be reviewed and signed in the app.**
+
+## How it works, in plain words
+
+There are three kinds of users, the same three that handle the paper form today:
+
+| Who | What they do in the app |
 |---|---|
-| **Line leader** (`LIDER`) | Manage users and the material master, register incoming bags (each gets a barcode), open and close production orders, generate the weighing record for a closed order and sign it. |
-| **Operator** (`OPERARIO`) | Scan a bag's barcode, see its material, lot and available quantity, and register the weight consumed for an open order. Read-only access to orders, stock, materials and receipts. |
-| **Quality** (`CALIDAD`) | Review orders, consumptions and records, and add the quality sign-off after the leader has signed. |
+| **Line leader** | Registers the bags that arrive (each one gets its own barcode), opens and closes production orders, manages users and materials, and signs the final record. |
+| **Operator** | Scans a bag, sees what it is and how much is left, puts it on the scale and registers the weight for the current order. |
+| **Quality** | Reviews orders and weighings, and adds the final sign-off once the leader has signed. |
 
-Main flow:
+A normal day looks like this:
 
-1. The leader registers a **receipt** (material, SAP lot, supplier lot, expiry date, quantity). The system creates a **stock balance** for that bag with its own barcode.
-2. The leader opens a **production order**.
-3. The operator scans the bag and enters the weight. The backend rounds it to the scale's 0.02 kg step, subtracts it from the bag's balance and stores a **consumption record** with a snapshot of the lot data. A bag that reaches zero is marked `AGOTADO` (empty).
-4. The leader closes the order and generates the **weighing record** (the digital FO-PFTO 0057).
-5. The leader signs it, then Quality signs it. Status goes `PENDIENTE → FIRMADO_LIDER → COMPLETO`.
+1. A bag of raw material arrives. The leader registers it: material, lot, supplier lot, expiry date and quantity. The app gives it a barcode.
+2. The leader opens a production order for the shift.
+3. The operator scans the bag, the app shows the material and the quantity left, and the operator enters the weight from the scale. The app subtracts it from the bag. When a bag reaches zero, it is marked as empty and can't be used again.
+4. When the order is done, the leader closes it and generates the digital version of the weighing form.
+5. The leader signs it, then quality signs it. The record moves from *pending* to *signed by leader* to *complete*.
 
-The home screen is different for each role: low-stock bags, bags about to expire, open orders, records waiting for a signature and today's consumption.
+Each role also gets a home screen with what matters to them: bags running low, bags close to expiry, open orders, records waiting for a signature and what was weighed today.
 
-## Architecture
+## Screenshots
+
+*Coming soon.*
+
+<!-- Put the images in docs/screenshots/ and list them here, for example:
+![Operator registering a weighing](docs/screenshots/registrar-consumo.png)
+-->
+
+## What I learned
+
+This is my first full project built around a real process I know from the inside. A few things were harder than I expected:
+
+- **Rounding is a business rule, not a detail.** The scale only prints even hundredths (0.02 kg steps). I confirmed the rule with the plant and implemented it with `Decimal`, never floats, so the app matches what the scale prints.
+- **An audit record must not change later.** Each weighing stores a copy of the lot data at that moment, so editing a material later doesn't rewrite history.
+- **Two people can scan the same bag at the same time.** I used row locks in the database so a bag's balance can't go negative.
+- **The data is the real product.** Once every weighing is stored with its lot, order, shift and user, a question like "where did this supplier lot go?" becomes a simple query. That is a big part of why I'm moving toward data engineering.
+
+---
+
+## Technical overview
+
+**Stack:** Python, FastAPI, PostgreSQL, SQLAlchemy, Alembic, JWT auth with bcrypt, pytest, React 18, Vite, Material UI, GitHub Actions.
+
+### Architecture
 
 ```mermaid
 flowchart LR
@@ -45,6 +79,8 @@ flowchart LR
     A[Alembic] --> DB
 ```
 
+### Data model
+
 ```mermaid
 erDiagram
     material_maestro ||--o{ recepciones : "received as"
@@ -55,28 +91,31 @@ erDiagram
     usuarios ||--o{ registros_consumo : "weighs"
 ```
 
-Backend layout (`backend/app`): one model, one schema, one service and one router per entity. Routers only handle HTTP; all business rules live in `services/`. Permissions are declared per endpoint with `require_rol(...)`.
+Table and field names are in Spanish because they follow the words used on the production floor.
 
-Frontend layout (`frontend/src`): `api/` (one module per resource on top of a small `fetch` client), `context/` (auth), `components/`, `pages/` and `utils/`.
+### How the code is organized
 
-## Key design decisions
+- `backend/app`: one model, one schema, one service and one router per entity. Routers only deal with HTTP, and business rules live in `services/`. Each endpoint declares which roles can use it with `require_rol(...)`.
+- `frontend/src`: `api/` (one module per resource on top of a small `fetch` client), `context/` (login state), `components/`, `pages/` and `utils/`.
 
-- **Audit snapshot.** Each consumption stores a copy of the SAP code, lots and expiry date at the moment of weighing, instead of only foreign keys. The signed record must not change if master data is edited later.
-- **Traceability of balances.** Every stock balance points to the receipt it came from (`origen_recepcion_id`), so any consumption can be traced back to the original bag and supplier lot.
-- **Weight rounding confirmed with the plant.** `round(weight / 0.02) * 0.02` with `ROUND_HALF_UP`, using `Decimal`, never floats. The scale only prints even hundredths, so the system matches the device.
-- **Row locking.** Registering a consumption locks the order and then the balance (`SELECT ... FOR UPDATE`, always in that order) inside one transaction, to prevent two operators from driving a balance negative.
-- **Derived status.** The record status is computed from the two signature flags, so it can never get out of sync with them.
-- **Roles enforced on the server.** The UI hides what a role cannot do, but the backend decides (403). Passwords are hashed with bcrypt and never returned.
-- **Isolated tests.** Each test runs inside a transaction that is rolled back at the end, against a real PostgreSQL database.
+### Design decisions
 
-## Run it locally
+- **Snapshot for auditing.** Each weighing keeps a copy of the SAP code, lots and expiry date, not only foreign keys.
+- **Traceable balances.** Every bag balance points to the receipt it came from, so any weighing can be traced back to the supplier lot.
+- **Rounding.** `round(weight / 0.02) * 0.02` with `ROUND_HALF_UP`, using `Decimal`. The backend rounds; the UI only shows what the server returns.
+- **Row locking.** A weighing locks the order first and then the bag (`SELECT ... FOR UPDATE`, always in that order) inside a single transaction.
+- **Derived status.** The record status is calculated from the two signatures, so it can't get out of sync with them.
+- **The server decides permissions.** The UI hides buttons a role can't use, but the backend is the one that answers 403. Passwords are stored with bcrypt and never returned.
+- **Tests on a real database.** Each test runs inside a transaction against PostgreSQL and is rolled back at the end.
 
-Requirements: Python 3.12+, Node 22, PostgreSQL 14+.
+### Run it locally
 
-### 1. Database and backend
+You need Python 3.12+, Node 22 and PostgreSQL 14+.
+
+**Backend**
 
 ```bash
-createdb ingredientes                     # or create it from pgAdmin
+createdb ingredientes
 cd backend
 python -m venv venv && source venv/bin/activate
 pip install -r requirements.txt
@@ -89,18 +128,18 @@ DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/ingredientes
 SECRET_KEY=any-long-random-string
 ```
 
-Create the schema, mark Alembic as up to date, load demo data and start the API:
+Then create the tables, load demo data and start the API:
 
 ```bash
 python -m scripts.init_db
 alembic stamp head
 python -m scripts.seed_demo               # optional, fictional demo data
-uvicorn app.main:app --reload             # http://127.0.0.1:8000/docs
+uvicorn app.main:app --reload             # docs at http://127.0.0.1:8000/docs
 ```
 
-Demo users created by `seed_demo` (password `demo1234`): `1001` leader, `2001` and `2002` operators, `3001` quality. All names, materials and lots are fictional.
+The demo script creates these users, all with the password `demo1234`: `1001` (leader), `2001` and `2002` (operators) and `3001` (quality). Every name, material and lot in the demo data is made up.
 
-### 2. Frontend
+**Frontend**
 
 ```bash
 cd frontend
@@ -109,43 +148,44 @@ npm install
 npm run dev                               # http://localhost:5173
 ```
 
-If the frontend runs on another origin, add it to the backend's `CORS_ORIGINS` variable (comma-separated).
+If you serve the frontend from another address, add it to the backend's `CORS_ORIGINS` variable (comma-separated).
 
-## Tests and CI
+### Tests and CI
 
 ```bash
 cd backend && pytest -q                   # 74 tests, needs DATABASE_URL and SECRET_KEY
 cd frontend && npm run lint && npm run build
 ```
 
-GitHub Actions runs both on every push to `main` and on every pull request: the backend suite against a PostgreSQL 16 service container, and lint plus a production build for the frontend.
+GitHub Actions runs all of this on every push to `main` and on every pull request: the backend tests against a PostgreSQL 16 container, and lint plus a production build for the frontend.
 
-## API overview
+### API
 
-All routes are under `/api`; interactive docs at `/docs`.
+All routes are under `/api`, with interactive docs at `/docs`.
 
 | Resource | Endpoints |
 |---|---|
 | Auth | `POST /auth/login` |
 | Users | `GET/POST /usuarios`, `GET /usuarios/me`, `PATCH /usuarios/{id}` |
-| Material master | `GET/POST /material-maestro`, `GET/PATCH /material-maestro/{codigo_sap}` |
+| Materials | `GET/POST /material-maestro`, `GET/PATCH /material-maestro/{codigo_sap}` |
 | Receipts | `GET/POST /recepciones` |
-| Stock balances | `GET /saldos`, `GET /saldos/{codigo_barras}` |
+| Bag balances | `GET /saldos`, `GET /saldos/{codigo_barras}` |
 | Production orders | `GET/POST /ordenes-produccion`, `GET/PATCH /ordenes-produccion/{id}` |
-| Consumptions | `GET/POST /consumos` |
+| Weighings | `GET/POST /consumos` |
 | Weighing records | `GET/POST /formatos`, `GET /formatos/{id}`, `POST /formatos/{id}/firmar-lider`, `POST /formatos/{id}/firmar-calidad` |
 
-## Known limitations and future work
+## What's still missing
 
-- **PDF export** of the signed record is not implemented yet (`pdf_path` stays empty).
-- **Leftover re-labeling:** the data model has fields for creating a new child balance from what is left in a bag, but the flow is not built; consumptions only decrease the existing balance.
-- **No pagination:** the home screen and stock page load full lists and compute indicators in the browser. With real volumes this should move to a summary endpoint or paginated queries.
-- **Concurrency not load-tested:** row locking is in place, but there is no test with two real parallel transactions.
-- **Alert thresholds are assumptions:** "low stock" (≤ 20 % of the received quantity) and "about to expire" (≤ 30 days) still need confirmation from the plant.
-- **No frontend automated tests** yet; the frontend is checked with lint, build and a manual test checklist per role (see `CLAUDE.md`).
-- The first Alembic migration assumes the tables already existed, so a fresh database is created with `scripts/init_db.py` and then stamped.
+- **PDF export** of the signed record isn't built yet.
+- **Leftovers:** the model is ready to give a leftover bag its own new barcode, but the flow isn't implemented.
+- **No pagination.** The home screen and the stock page load full lists. With real plant volumes this should move to a summary endpoint.
+- **Concurrency isn't load-tested.** The locks are there, but I haven't tested two real transactions running in parallel.
+- **Alert thresholds are my assumptions.** "Low stock" (20 % or less of the received quantity) and "close to expiry" (30 days) still need to be confirmed with the plant.
+- **No automated frontend tests** yet. The frontend is checked with lint, build and a manual test list per role.
+- The first Alembic migration assumes the tables already existed, so a new database is created with `scripts/init_db.py` and then stamped.
 
-## Author
+## About me
 
-**Andrés Calderón** · Systems Engineering student and software development technologist, moving into data engineering.
+I'm **Andrés Calderón**, a production operator, Systems Engineering student and software development technologist. I'm moving into data engineering, with SQL and PostgreSQL as my base and Python as my next focus. If you have feedback on this project, I'd be glad to hear it.
+
 [LinkedIn](https://www.linkedin.com/in/agco2002)
