@@ -41,11 +41,25 @@ Each role also gets a home screen with what matters to them: bags running low, b
 
 ## Screenshots
 
-*Coming soon.*
+All data in these screenshots is test data I entered while building the app.
 
-<!-- Put the images in docs/screenshots/ and list them here, for example:
-![Operator registering a weighing](docs/screenshots/registrar-consumo.png)
--->
+**Home screen for the line leader.** Bags running low, bags close to expiry, open orders and the latest weighings.
+
+![Home screen for the line leader](docs/capturas/01-inicio.png)
+
+**Registering a weighing.** The operator picks the order and shift, scans the bag and types the weight from the scale.
+
+![Registering a weighing](docs/capturas/02-registrar-consumo.png)
+
+**Weighing history.** Each row keeps the lot data, the weight captured, the rounded weight and what was left in the bag.
+
+![Weighing history](docs/capturas/04-consumos.png)
+
+**Bag balances.** How much is left in each bag; red rows are expired.
+
+![Bag balances](docs/capturas/08-saldos.png)
+
+The other screens (orders, signed records, materials, receipts and users) are in [docs/capturas](docs/capturas).
 
 ## What I learned
 
